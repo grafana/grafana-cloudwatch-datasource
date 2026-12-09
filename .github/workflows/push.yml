@@ -51,7 +51,9 @@ jobs:
     name: CI/CD
     # Release path only. On pull requests every job in the shared workflow is
     # skipped, so CI above is the only pull-request path.
-    if: github.ref == 'refs/heads/main'
+    # Temporarily disabled Dec 8 2026
+    if: false
+    # if: github.ref == 'refs/heads/main'
     # Intentionally pinned to @main: data-sources-ci-workflows publishes no
     # versioned tags for datasource-cicd.yml yet. Review periodically.
     uses: grafana/data-sources-ci-workflows/.github/workflows/datasource-cicd.yml@main
@@ -70,7 +72,9 @@ jobs:
     # Normal pushes to main publish the latest build to the dev catalog. Skipped
     # when release-please cut a release, because cicd already published that
     # version to prod.
-    if: github.ref == 'refs/heads/main' && needs.cicd.outputs.release_created != 'true'
+    # Temporarily disabled Dec 8 2026
+    if: false
+    # if: github.ref == 'refs/heads/main' && needs.cicd.outputs.release_created != 'true'
     # Intentionally pinned to @main: see the note on cicd above.
     uses: grafana/data-sources-ci-workflows/.github/workflows/cd-dev.yml@main
     permissions:
