@@ -18,6 +18,7 @@ name: Plugins - CI/CD
 
 on:
   pull_request:
+  merge_group:
   push:
     branches: [main]
 
@@ -32,25 +33,26 @@ concurrency:
 jobs:
   ci:
     name: CI
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
     uses: grafana/plugin-ci-workflows/.github/workflows/ci.yml@ci-cd-workflows/v12.1.1
     permissions:
       contents: read
       id-token: write
     with:
       golangci-lint-version: '2.15.0'
-      # Ensure PR builds produce unique plugin versions.
-      plugin-version-suffix: ${{ github.event.pull_request.head.sha }}
-      # Forks cannot read the AWS secrets, so they run the smoke config instead.
-      playwright-config: ${{ github.event.pull_request.head.repo.fork && 'playwright.smoke.config.ts' || 'playwright.config.ts' }}
+      # Ensure PR and merge queue builds produce unique plugin versions.
+      plugin-version-suffix: ${{ github.event.pull_request.head.sha || github.sha }}
+      # Forks and merge groups run untrusted, so they cannot read the AWS secrets
+      # and run the smoke config instead.
+      playwright-config: ${{ (github.event_name == 'merge_group' || github.event.pull_request.head.repo.fork) && 'playwright.smoke.config.ts' || 'playwright.config.ts' }}
       playwright-secrets: |
         ACCESS_KEY=cloudwatch:secure_accessKey
         SECRET_KEY=cloudwatch:secure_secretKey
 
   cicd:
     name: CI/CD
-    # Release path only. On pull requests every job in the shared workflow is
-    # skipped, so CI above is the only pull-request path.
+    # Release path only. On pull requests and merge groups every job in the shared
+    # workflow is skipped, so CI above is their only path.
     # Temporarily disabled Dec 8 2026
     if: false
     # if: github.ref == 'refs/heads/main'
