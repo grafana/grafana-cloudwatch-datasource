@@ -213,7 +213,7 @@ Title your pull request as a [Conventional Commit](https://www.conventionalcommi
 | --- | --- |
 | `fix:` | patch version |
 | `feat:` | minor version |
-| `feat!:`, or a `BREAKING CHANGE:` footer | major version |
+| `feat!:` (`!` before the colon in the pull request title) | major version |
 | `chore:` | no release, hidden from the changelog |
 | `docs:`, `test:`, `build:`, `ci:`, `refactor:`, `perf:`, `revert:` | no version bump, listed in the changelog |
 
@@ -227,4 +227,12 @@ Title your pull request as a [Conventional Commit](https://www.conventionalcommi
 
 Do not edit the version in `package.json`, and do not write `CHANGELOG.md` entries by hand. release-please owns both files, and a manual edit puts `package.json` out of step with `.release-please-manifest.json`, which makes the next release pick a wrong version.
 
-To release a specific version, add a `Release-As: X.Y.Z` footer to a commit rather than editing the version.
+Pull requests merge through a merge queue, and the squash commit on `main` has only the pull request title. Footers in branch commits, such as `BREAKING CHANGE:` or `Release-As:`, don't reach release-please. To release a specific version, add a `BEGIN_COMMIT_OVERRIDE` block to the pull request description rather than editing the version. release-please uses the block in place of the commit message, so start the block with the title:
+
+```text
+BEGIN_COMMIT_OVERRIDE
+chore(deps): update dependency foo to v2 (#1234)
+
+Release-As: X.Y.Z
+END_COMMIT_OVERRIDE
+```
