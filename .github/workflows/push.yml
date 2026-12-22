@@ -87,7 +87,7 @@ jobs:
     with:
       # Both inputs are required by cd-dev.yml. These values reproduce what ci.yml
       # resolves today: go-version from go.mod, and the shared golangci-lint default.
-      go-version: '1.27.3'
+      go-version: '1.27.5'
       golangci-lint-version: '2.15.0'
       # The backend ships to dev0 per merge through the bundled pipeline
       # (bundled-image.yml), so this job publishes the frontend to the dev catalog
