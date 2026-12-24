@@ -1,5 +1,13 @@
 # Changelog
 
+## [12.11.6](https://github.com/grafana/grafana-cloudwatch-datasource/compare/v12.11.5...v12.11.6) (2026-12-08)
+
+
+### 🐛 Bug Fixes
+
+* **deps:** bump cross-spawn to 7.1.2 for CVE-2026-137199 ([#727](https://github.com/grafana/grafana-cloudwatch-datasource/issues/727)) ([075998e](https://github.com/grafana/grafana-cloudwatch-datasource/commit/075998e0c8fd9e723b92d95d6db89ad069b72553))
+* **e2e:** bump plugin-e2e so Grafana 12.4 can select a visualization ([#732](https://github.com/grafana/grafana-cloudwatch-datasource/issues/732)) ([9260c08](https://github.com/grafana/grafana-cloudwatch-datasource/commit/9260c083c98a73b65561251990d820157a2eddae))
+
 ## [12.11.5](https://github.com/grafana/grafana-cloudwatch-datasource/compare/v12.11.4...v12.11.5) (2026-11-23)
 
 
