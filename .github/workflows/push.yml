@@ -34,7 +34,7 @@ jobs:
   ci:
     name: CI
     if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
-    uses: grafana/plugin-ci-workflows/.github/workflows/ci.yml@ci-cd-workflows/v12.1.1
+    uses: grafana/plugin-ci-workflows/.github/workflows/ci.yml@ci-cd-workflows/v13.0.2
     permissions:
       contents: read
       id-token: write
@@ -85,9 +85,7 @@ jobs:
       id-token: write
       pull-requests: read
     with:
-      # Both inputs are required by cd-dev.yml. These values reproduce what ci.yml
-      # resolves today: go-version from go.mod, and the shared golangci-lint default.
-      go-version: '1.27.5'
+      # Required by cd-dev.yml. This is the default that ci.yml uses today.
       golangci-lint-version: '2.15.0'
       # The backend ships to dev0 per merge through the bundled pipeline
       # (bundled-image.yml), so this job publishes the frontend to the dev catalog
