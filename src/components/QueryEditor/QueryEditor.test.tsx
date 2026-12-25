@@ -304,6 +304,37 @@ describe('LogsQueryEditor', () => {
     datasource: setupMockedDataSource().datasource,
     query: validLogsQuery,
   };
+  describe('log groups and the SOURCE command', () => {
+    const logGroups = [{ arn: 'arn:aws:logs:us-east-1:123456789012:log-group:default', name: 'default' }];
+    const typeExpression = (expression: string) => {
+      const { CodeEditor } = jest.requireMock('@grafana/ui');
+      const codeEditorProps = CodeEditor.mock.calls[CodeEditor.mock.calls.length - 1][0];
+      codeEditorProps.onBlur(expression);
+    };
+    beforeEach(() => {
+      mockOnChange.mockClear();
+    });
+    it('clears the selected log groups when the expression starts with SOURCE', async () => {
+      const query = { ...logsProps.query, expression: 'fields @message', logGroups, logGroupNames: ['legacy'] };
+      render(<QueryEditor {...logsProps} query={query} />);
+      typeExpression("SOURCE logGroups(namePrefix: ['aws/spans']) | fields @message");
+      expect(mockOnChange).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          expression: "SOURCE logGroups(namePrefix: ['aws/spans']) | fields @message",
+          logGroups: [],
+          logGroupNames: [],
+        })
+      );
+    });
+    it('does not clear the selected log groups when the expression does not start with SOURCE', async () => {
+      const query = { ...logsProps.query, expression: 'fields @message', logGroups, logGroupNames: ['legacy'] };
+      render(<QueryEditor {...logsProps} query={query} />);
+      typeExpression('fields @timestamp | source');
+      expect(mockOnChange).toHaveBeenLastCalledWith(
+        expect.objectContaining({ expression: 'fields @timestamp | source', logGroups, logGroupNames: ['legacy'] })
+      );
+    });
+  });
   describe('setting default query', () => {
     afterEach(() => {
       jest.clearAllMocks();

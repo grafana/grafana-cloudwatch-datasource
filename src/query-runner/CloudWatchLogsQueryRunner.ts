@@ -57,21 +57,12 @@ import { runWithRetry } from '../utils/logsRetry';
 import { increasingInterval } from '../utils/rxjs/increasingInterval';
 import { interpolateStringArrayUsingSingleOrMultiValuedVariable } from '../utils/templateVariableUtils';
 
+import { startsWithSourceCommand } from '../utils/query/startsWithSourceCommand';
 import { CloudWatchRequest } from './CloudWatchRequest';
 import { GraphDrawStyle } from '@grafana/schema';
 
 export const LOG_IDENTIFIER_INTERNAL = '__log__grafana_internal__';
 export const LOGSTREAM_IDENTIFIER_INTERNAL = '__logstream__grafana_internal__';
-
-// Matches a CWLI query that begins with a SOURCE command. Mirrors the backend regex in
-// pkg/cloudwatch/log_actions.go (sourceCommandRegex).
-const SOURCE_COMMAND_REGEX = /^\s*source\s+/i;
-
-// A CWLI query (an undefined query language means CWLI) whose expression starts with a SOURCE command.
-function startsWithSourceCommand(query: Pick<CloudWatchLogsQuery, 'queryLanguage' | 'expression'>): boolean {
-  const isCWLIQuery = query.queryLanguage === 'CWLI' || query.queryLanguage === undefined;
-  return isCWLIQuery && SOURCE_COMMAND_REGEX.test(query.expression ?? '');
-}
 
 // This class handles execution of CloudWatch logs query data queries
 export class CloudWatchLogsQueryRunner extends CloudWatchRequest {
@@ -271,21 +262,25 @@ export class CloudWatchLogsQueryRunner extends CloudWatchRequest {
   > {
     // A query with a SOURCE command selects its own log groups, so the data source defaults must not be applied.
     // Otherwise the backend would reject it for combining SOURCE with selected log groups.
-    const applyDefaultLogGroups = !startsWithSourceCommand(query);
-    const defaultLogGroups = applyDefaultLogGroups ? this.instanceSettings.jsonData.logGroups : undefined;
-    const defaultLegacyLogGroupNames = applyDefaultLogGroups
-      ? // eslint-disable-next-line @typescript-eslint/no-deprecated
-        this.instanceSettings.jsonData.defaultLogGroups
-      : undefined;
+    // Log groups already stored on such a query (e.g. pre-filled from the defaults) are dropped for the same reason.
+    const isSourceQuery = startsWithSourceCommand(query);
+    const defaultLogGroups = isSourceQuery ? undefined : this.instanceSettings.jsonData.logGroups;
+    const defaultLegacyLogGroupNames = isSourceQuery
+      ? undefined
+      : // eslint-disable-next-line @typescript-eslint/no-deprecated
+        this.instanceSettings.jsonData.defaultLogGroups;
+    const queryLogGroups = isSourceQuery ? undefined : query.logGroups;
+    // eslint-disable-next-line @typescript-eslint/no-deprecated
+    const queryLegacyLogGroupNames = isSourceQuery ? undefined : query.logGroupNames;
 
     const interpolatedLogGroupArns = interpolateStringArrayUsingSingleOrMultiValuedVariable(
       this.templateSrv,
-      (query.logGroups || defaultLogGroups || []).map((lg) => lg.arn),
+      (queryLogGroups || defaultLogGroups || []).map((lg) => lg.arn),
       scopedVars
     );
     const interpolatedLogGroupNames = interpolateStringArrayUsingSingleOrMultiValuedVariable(
       this.templateSrv,
-      (query.logGroups || defaultLogGroups || []).map((lg) => lg.name),
+      (queryLogGroups || defaultLogGroups || []).map((lg) => lg.name),
       scopedVars,
       'text'
     );
@@ -297,8 +292,7 @@ export class CloudWatchLogsQueryRunner extends CloudWatchRequest {
     // need to support legacy format variables too
     const interpolatedLegacyLogGroupNames = interpolateStringArrayUsingSingleOrMultiValuedVariable(
       this.templateSrv,
-      // eslint-disable-next-line @typescript-eslint/no-deprecated
-      query.logGroupNames || defaultLegacyLogGroupNames || [],
+      queryLegacyLogGroupNames || defaultLegacyLogGroupNames || [],
       scopedVars,
       'text'
     );

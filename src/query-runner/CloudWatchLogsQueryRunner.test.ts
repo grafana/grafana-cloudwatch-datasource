@@ -55,6 +55,25 @@ describe('CloudWatchLogsQueryRunner', () => {
         expect(logGroupNames).toEqual([]);
       });
 
+      it('drops log groups already stored on a query that starts with a SOURCE command', () => {
+        const { runner } = setupMockedLogsQueryRunner({ settings });
+        const query: CloudWatchLogsQuery = {
+          ...validLogsQuery,
+          logGroups: [{ arn: 'arn:aws:logs:us-east-1:123456789012:log-group:default', name: 'default' }],
+          logGroupNames: ['legacy-default'],
+          expression: "SOURCE logGroups(namePrefix: ['aws/spans']) | fields @message",
+        };
+        const { logGroups, logGroupNames } = runner.interpolateLogsQueryVariables(query, {});
+        expect(logGroups).toEqual([]);
+        expect(logGroupNames).toEqual([]);
+      });
+      it('keeps log groups stored on a query that does not start with a SOURCE command', () => {
+        const { runner } = setupMockedLogsQueryRunner({ settings });
+        const stored = [{ arn: 'arn:aws:logs:us-east-1:123456789012:log-group:other', name: 'other' }];
+        const query: CloudWatchLogsQuery = { ...validLogsQuery, logGroups: stored, expression: 'fields @message' };
+        const { logGroups } = runner.interpolateLogsQueryVariables(query, {});
+        expect(logGroups).toEqual(stored);
+      });
       it('applies the defaults to a query that does not start with a SOURCE command', () => {
         const { runner } = setupMockedLogsQueryRunner({ settings });
         const query: CloudWatchLogsQuery = {

@@ -8,6 +8,8 @@ import { CloudWatchDatasource } from '../../../datasource';
 import { DEFAULT_CWLI_QUERY_STRING, DEFAULT_PPL_QUERY_STRING, DEFAULT_SQL_QUERY_STRING } from '../../../defaultQueries';
 import { CloudWatchJsonData, CloudWatchLogsQuery, CloudWatchQuery, LogsMode, LogsQueryLanguage } from '../../../types';
 
+import { isCloudWatchLogsQuery } from '../../../guards';
+import { startsWithSourceCommand } from '../../../utils/query/startsWithSourceCommand';
 import { CloudWatchLink } from './CloudWatchLink';
 import { CloudWatchLogsQueryField } from './LogsQueryField';
 import { LogAnomaliesQueryEditor } from './LogAnomaliesQueryEditor';
@@ -22,6 +24,9 @@ const logsQueryLanguageOptions: Array<SelectableValue<LogsQueryLanguage>> = [
   { label: 'OpenSearch SQL', value: LogsQueryLanguage.SQL },
   { label: 'OpenSearch PPL', value: LogsQueryLanguage.PPL },
 ];
+
+const hasSelectedLogGroups = (query: CloudWatchLogsQuery) =>
+  Boolean(query.logGroups?.length || query.logGroupNames?.length);
 
 const logsModeOptions: Array<SelectableValue<LogsMode>> = [
   { label: 'Logs Insights', value: LogsMode.Insights },
@@ -99,7 +104,12 @@ export const CloudWatchLogsQueryEditor = memo(function CloudWatchLogsQueryEditor
   }, [extraHeaderElementLeft, onChange, onQueryLanguageChange, query, onLogsModeChange]);
 
   const onQueryStringChange = (query: CloudWatchQuery) => {
-    onChange(query);
+    // A query starting with SOURCE selects its own log groups, so clear the ones selected in the picker
+    if (isCloudWatchLogsQuery(query) && startsWithSourceCommand(query) && hasSelectedLogGroups(query)) {
+      onChange({ ...query, logGroups: [], logGroupNames: [] });
+    } else {
+      onChange(query);
+    }
     setIsQueryNew(false);
   };
 
