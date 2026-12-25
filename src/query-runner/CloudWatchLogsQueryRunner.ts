@@ -57,6 +57,7 @@ import { runWithRetry } from '../utils/logsRetry';
 import { increasingInterval } from '../utils/rxjs/increasingInterval';
 import { interpolateStringArrayUsingSingleOrMultiValuedVariable } from '../utils/templateVariableUtils';
 
+import { startsWithSourceCommand } from '../utils/query/startsWithSourceCommand';
 import { CloudWatchRequest } from './CloudWatchRequest';
 import { GraphDrawStyle } from '@grafana/schema';
 
@@ -259,14 +260,27 @@ export class CloudWatchLogsQueryRunner extends CloudWatchRequest {
     CloudWatchLogsQuery,
     'expression' | 'logGroups' | 'logGroupNames' | 'logGroupPrefixes' | 'selectedAccountIds' | 'logDataSources'
   > {
+    // A query with a SOURCE command selects its own log groups, so the data source defaults must not be applied.
+    // Otherwise the backend would reject it for combining SOURCE with selected log groups.
+    // Log groups already stored on such a query (e.g. pre-filled from the defaults) are dropped for the same reason.
+    const isSourceQuery = startsWithSourceCommand(query);
+    const defaultLogGroups = isSourceQuery ? undefined : this.instanceSettings.jsonData.logGroups;
+    const defaultLegacyLogGroupNames = isSourceQuery
+      ? undefined
+      : // eslint-disable-next-line @typescript-eslint/no-deprecated
+        this.instanceSettings.jsonData.defaultLogGroups;
+    const queryLogGroups = isSourceQuery ? undefined : query.logGroups;
+    // eslint-disable-next-line @typescript-eslint/no-deprecated
+    const queryLegacyLogGroupNames = isSourceQuery ? undefined : query.logGroupNames;
+
     const interpolatedLogGroupArns = interpolateStringArrayUsingSingleOrMultiValuedVariable(
       this.templateSrv,
-      (query.logGroups || this.instanceSettings.jsonData.logGroups || []).map((lg) => lg.arn),
+      (queryLogGroups || defaultLogGroups || []).map((lg) => lg.arn),
       scopedVars
     );
     const interpolatedLogGroupNames = interpolateStringArrayUsingSingleOrMultiValuedVariable(
       this.templateSrv,
-      (query.logGroups || this.instanceSettings.jsonData.logGroups || []).map((lg) => lg.name),
+      (queryLogGroups || defaultLogGroups || []).map((lg) => lg.name),
       scopedVars,
       'text'
     );
@@ -278,8 +292,7 @@ export class CloudWatchLogsQueryRunner extends CloudWatchRequest {
     // need to support legacy format variables too
     const interpolatedLegacyLogGroupNames = interpolateStringArrayUsingSingleOrMultiValuedVariable(
       this.templateSrv,
-      // eslint-disable-next-line @typescript-eslint/no-deprecated
-      query.logGroupNames || this.instanceSettings.jsonData.defaultLogGroups || [],
+      queryLegacyLogGroupNames || defaultLegacyLogGroupNames || [],
       scopedVars,
       'text'
     );
@@ -579,12 +592,18 @@ export class CloudWatchLogsQueryRunner extends CloudWatchRequest {
     const usesAllLogGroupsScope = isCWLIQuery && query.logsQueryScope === 'allLogGroups';
     const isSQLQuery = query.queryLanguage === 'SQL';
 
+    // A CWLI query can select its own log groups via a SOURCE command (e.g. `SOURCE logGroups(namePrefix: [...])`),
+    // which lets it target more than the 50 log groups the StartQuery API accepts. Such a query is valid without
+    // any log groups selected in the UI. See https://github.com/grafana/grafana-cloudwatch-datasource/issues/307
+    const usesSourceCommand = startsWithSourceCommand(query);
+
     const hasValidLogGroupSelection =
       !hasMissingLogGroups ||
       !hasMissingLogDataSources ||
       !hasMissingLegacyLogGroupNames ||
       usesNamePrefixScope ||
       usesAllLogGroupsScope ||
+      usesSourceCommand ||
       isSQLQuery;
 
     if (!hasValidLogGroupSelection || hasMissingQueryString) {

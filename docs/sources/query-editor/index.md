@@ -331,6 +331,8 @@ You must specify a set of log groups to target for your query using one of the f
 - **Name prefix**: Select the **Name prefix** query scope and provide up to five log group name prefixes. The query will run against log groups that have names that start with the specified prefixes. Each prefix must be at least three characters and must not include `*`. This option is only available for **Logs Insights QL**.
 - **All log groups**: Select the **All log groups** query scope. This queries all log groups in the selected region. This option is only available for **Logs Insights QL**.
 
+A Logs Insights QL query that starts with a `SOURCE` command selects its own log groups. When the expression starts with `SOURCE`, any selected log groups are cleared and the log group picker isn't used.
+
 You can also apply optional filters when specifying log groups with the **Name prefix** or **All log groups** query scopes:
 
 - **Class**: Filter by [log group class](https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/CloudWatch_Logs_Log_Classes.html). Choose **Standard** or **Infrequent Access**.
