@@ -39,6 +39,8 @@ permissions: {}
 jobs:
   publish:
     name: Publish
+    # Temporarily disabled Dec 8 2026
+    if: false
     # Intentionally pinned to @main: data-sources-ci-workflows publishes no
     # versioned tags for datasource-publish.yml yet. Review periodically.
     uses: grafana/data-sources-ci-workflows/.github/workflows/datasource-publish.yml@main

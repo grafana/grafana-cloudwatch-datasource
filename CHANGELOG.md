@@ -1,5 +1,52 @@
 # Changelog
 
+## [12.11.5](https://github.com/grafana/grafana-cloudwatch-datasource/compare/v12.11.4...v12.11.5) (2026-11-23)
+
+
+### 🐛 Bug Fixes
+
+* route PromQL alert queries to the correct executor ([#724](https://github.com/grafana/grafana-cloudwatch-datasource/issues/724)) ([323fc4a](https://github.com/grafana/grafana-cloudwatch-datasource/commit/323fc4ae1316c02ad63ed7519fdfa8bf40737efe))
+
+## [12.11.4](https://github.com/grafana/grafana-cloudwatch-datasource/compare/v12.11.3...v12.11.4) (2026-11-21)
+
+
+### 🐛 Bug Fixes
+
+* **deps:** bump @grafana/aws-sdk to 0.13.1 ([#721](https://github.com/grafana/grafana-cloudwatch-datasource/issues/721)) ([2a5f647](https://github.com/grafana/grafana-cloudwatch-datasource/commit/2a5f647b8edfd9b5c17b89a86942258a30647975))
+* route resource calls through DataSourceWithBackend.getResource ([#723](https://github.com/grafana/grafana-cloudwatch-datasource/issues/723)) ([c298324](https://github.com/grafana/grafana-cloudwatch-datasource/commit/c29832433bc516e216134b3ec275771411106157))
+
+
+### 📝 Documentation
+
+* say Assume Role ARN is required for Grafana Assume Role ([bd09778](https://github.com/grafana/grafana-cloudwatch-datasource/commit/bd097787fe1a06da755a92079488b3930ad44fc7)), closes [#557](https://github.com/grafana/grafana-cloudwatch-datasource/issues/557)
+
+
+### ✅ Tests
+
+* **e2e:** run a metric math query through the backend ([#656](https://github.com/grafana/grafana-cloudwatch-datasource/issues/656)) ([3217b31](https://github.com/grafana/grafana-cloudwatch-datasource/commit/3217b31a6fabe55c562203220b638a37acffb33c))
+
+## [12.11.3](https://github.com/grafana/grafana-cloudwatch-datasource/compare/v12.11.2...v12.11.3) (2026-11-16)
+
+
+### 🐛 Bug Fixes
+
+* bound the OAM monitoring-account lookup before Logs queries ([#714](https://github.com/grafana/grafana-cloudwatch-datasource/issues/714)) ([4ca5268](https://github.com/grafana/grafana-cloudwatch-datasource/commit/4ca5268be1026758e8419435c2f7a86d4fdf124f))
+* **deps:** update backend dependencies ([#671](https://github.com/grafana/grafana-cloudwatch-datasource/issues/671)) ([e49e9d6](https://github.com/grafana/grafana-cloudwatch-datasource/commit/e49e9d668fd7e56a33cda75c927f0cd557088a7b))
+* gRPC deadlock that freezes the plugin connection under load ([#673](https://github.com/grafana/grafana-cloudwatch-datasource/issues/673)) ([c7fb5a1](https://github.com/grafana/grafana-cloudwatch-datasource/commit/c7fb5a13a07cc11263e5f028e98c1c0984999016))
+* **security/medium/:** update dependency glob to v14 [security] ([#675](https://github.com/grafana/grafana-cloudwatch-datasource/issues/675)) ([d2c71b0](https://github.com/grafana/grafana-cloudwatch-datasource/commit/d2c71b09999b343de7f66454e0f8909bee3daf97))
+
+
+### 📝 Documentation
+
+* fix query inspector link and label for new query editor ([fd79542](https://github.com/grafana/grafana-cloudwatch-datasource/commit/fd79542dc04f02e5414cd7f503063b621e7f4d85))
+* fix query inspector link and label for the new query editor ([#672](https://github.com/grafana/grafana-cloudwatch-datasource/issues/672)) ([fd79542](https://github.com/grafana/grafana-cloudwatch-datasource/commit/fd79542dc04f02e5414cd7f503063b621e7f4d85))
+
+
+### 🤖 Continuous Integration
+
+* pause the bundled image workflow ([#669](https://github.com/grafana/grafana-cloudwatch-datasource/issues/669)) ([25b92a6](https://github.com/grafana/grafana-cloudwatch-datasource/commit/25b92a61af36dff99c2874f1344da5f53392f90a))
+* pause the bundled image workflow ([#669](https://github.com/grafana/grafana-cloudwatch-datasource/issues/669)) ([36c5feb](https://github.com/grafana/grafana-cloudwatch-datasource/commit/36c5feb2d0460cb877f3c8304f68baebd5e03fe4))
+
 ## [12.11.2](https://github.com/grafana/grafana-cloudwatch-datasource/compare/v12.11.1...v12.11.2) (2026-10-21)
 
 
