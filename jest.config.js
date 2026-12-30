@@ -2,9 +2,16 @@
 // generally used by snapshots, but can affect specific tests
 process.env.TZ = 'UTC';
 
+const baseConfig = require('./.config/jest.config');
+
 module.exports = {
   // Jest configuration provided by Grafana scaffolding
-  ...require('./.config/jest.config'),
+  ...baseConfig,
+  transform: {
+    ...baseConfig.transform,
+    // Allowlisted dependencies such as D3 now ship .mjs entry points.
+    '^.+\\.mjs$': baseConfig.transform['^.+\\.(t|j)sx?$'],
+  },
   // Override the scaffolded react-inlinesvg mock with our own copy so it survives
   // `@grafana/create-plugin` scaffolding updates resetting .config/jest/mocks/react-inlinesvg.tsx
   moduleNameMapper: {
