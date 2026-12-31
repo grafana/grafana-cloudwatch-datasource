@@ -375,6 +375,28 @@ describe('CloudWatchLogsQueryRunner', () => {
       expect(queryMock.mock.calls[1][0].targets[0].startTime).toBe(4);
       expect(queryMock.mock.calls[1][0].targets[0].region).toBe('templatedRegion');
     });
+
+    it.each([
+      ['123456789012:/aws/lambda/foo', '123456789012', '/aws/lambda/foo'],
+      ['/aws/lambda/foo', undefined, '/aws/lambda/foo'],
+    ])('splits the log identifier %s', async (logIdentifier, accountId, logGroupName) => {
+      const { runner, queryMock } = setupMockedLogsQueryRunner();
+      const row = {
+        rowIndex: 0,
+        dataFrame: {
+          length: 1,
+          fields: [
+            { name: LOG_IDENTIFIER_INTERNAL, type: FieldType.string, values: [logIdentifier], config: {} },
+            { name: LOGSTREAM_IDENTIFIER_INTERNAL, type: FieldType.string, values: ['bar'], config: {} },
+          ],
+        },
+        timeEpochMs: 4,
+      } as unknown as LogRowModel;
+
+      await runner.getLogRowContext(row, undefined, queryMock);
+
+      expect(queryMock.mock.calls[0][0].targets[0]).toMatchObject({ accountId, logGroupName, logStreamName: 'bar' });
+    });
   });
 
   describe('filterQuery', () => {

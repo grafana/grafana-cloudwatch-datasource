@@ -59,6 +59,10 @@ export type CloudWatchLogsRequest = GetLogEventsRequest | StartQueryRequest | Qu
 
 export interface GetLogEventsRequest extends DataQuery {
   /**
+   * The ID of the account that owns the log group. A monitoring account needs it to read log groups in source accounts.
+   */
+  accountId?: string;
+  /**
    * The name of the log group.
    */
   logGroupName: string;

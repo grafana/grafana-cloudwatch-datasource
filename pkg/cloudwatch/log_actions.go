@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
+	"github.com/aws/aws-sdk-go-v2/aws/arn"
 	"github.com/aws/aws-sdk-go-v2/service/cloudwatchlogs"
 	cloudwatchlogstypes "github.com/aws/aws-sdk-go-v2/service/cloudwatchlogs/types"
 	"github.com/aws/smithy-go"
@@ -177,8 +178,14 @@ func (ds *DataSource) handleGetLogEvents(ctx context.Context, logsClient models.
 	queryRequest := &cloudwatchlogs.GetLogEventsInput{
 		Limit:         aws.Int32(limit),
 		StartFromHead: aws.Bool(logsQuery.StartFromHead),
-		LogGroupName:  &logsQuery.LogGroupName,
 		LogStreamName: &logsQuery.LogStreamName,
+	}
+
+	// A monitoring account can only read a source account's log group by ARN. The API accepts either a name or an identifier, not both.
+	if logGroupArn := ds.monitoringAccountLogGroupArn(ctx, logsQuery); logGroupArn != "" {
+		queryRequest.LogGroupIdentifier = &logGroupArn
+	} else {
+		queryRequest.LogGroupName = &logsQuery.LogGroupName
 	}
 
 	if logsQuery.StartTime != nil && *logsQuery.StartTime != 0 {
@@ -212,6 +219,45 @@ func (ds *DataSource) handleGetLogEvents(ctx context.Context, logsClient models.
 	messageField := data.NewField("line", nil, messages)
 
 	return data.NewFrame("logEvents", timestampField, messageField), nil
+}
+
+// monitoringAccountLogGroupArn returns the ARN of the log group in logsQuery, or an empty string if the
+// log group's account is unknown or the data source is not using a monitoring account.
+func (ds *DataSource) monitoringAccountLogGroupArn(ctx context.Context, logsQuery models.LogsQuery) string {
+	if logsQuery.AccountId == "" {
+		return ""
+	}
+
+	region := logsQuery.Region
+	if region == "" || region == defaultRegion {
+		region = ds.Settings.Region
+	}
+	if region == "" {
+		return ""
+	}
+
+	isMonitoringAccount, err := ds.isMonitoringAccount(ctx, region)
+	if err != nil {
+		ds.logger.FromContext(ctx).Debug("failed to determine monitoring account status", "err", err)
+		return ""
+	}
+	if !isMonitoringAccount {
+		return ""
+	}
+
+	endpoint, err := cloudwatchlogs.NewDefaultEndpointResolver().ResolveEndpoint(region, cloudwatchlogs.EndpointResolverOptions{})
+	if err != nil {
+		ds.logger.FromContext(ctx).Debug("failed to determine partition", "region", region, "err", err)
+		return ""
+	}
+
+	return arn.ARN{
+		Partition: endpoint.PartitionID,
+		Service:   "logs",
+		Region:    region,
+		AccountID: logsQuery.AccountId,
+		Resource:  "log-group:" + logsQuery.LogGroupName,
+	}.String()
 }
 
 func (ds *DataSource) executeStartQuery(ctx context.Context, logsClient models.CWLogsClient,

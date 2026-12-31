@@ -9,6 +9,7 @@ type LogsQuery struct {
 	StartTime     *int64
 	EndTime       *int64
 	Limit         *int32
+	AccountId     string
 	LogGroupName  string
 	LogStreamName string
 	QueryId       string
