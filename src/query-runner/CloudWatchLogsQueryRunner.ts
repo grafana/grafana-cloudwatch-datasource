@@ -234,12 +234,15 @@ export class CloudWatchLogsQueryRunner extends CloudWatchRequest {
       }
     }
 
+    const { accountId, logGroupName } = parseLogIdentifier(logField!.values[row.rowIndex]);
+
     const requestParams: GetLogEventsRequest = {
       refId: query?.refId || 'A', // dummy
       limit,
       startFromHead: direction !== LogRowContextQueryDirection.Backward,
       region: this.templateSrv.replace(this.getActualRegion(query?.region)),
-      logGroupName: parseLogGroupName(logField!.values[row.rowIndex]),
+      accountId,
+      logGroupName,
       logStreamName: logStreamField!.values[row.rowIndex],
     };
 
@@ -610,9 +613,15 @@ function withTeardown<T = DataQueryResponse>(observable: Observable<T>, onUnsubs
   });
 }
 
-function parseLogGroupName(logIdentifier: string): string {
+/**
+ * Splits the value of the `@log` field, which has the form `<account ID>:<log group name>`
+ */
+function parseLogIdentifier(logIdentifier: string): { accountId?: string; logGroupName: string } {
   const colonIndex = logIdentifier.lastIndexOf(':');
-  return logIdentifier.slice(colonIndex + 1);
+  return {
+    accountId: colonIndex > 0 ? logIdentifier.slice(0, colonIndex) : undefined,
+    logGroupName: logIdentifier.slice(colonIndex + 1),
+  };
 }
 
 const LOG_TREND_FIELD_NAME = 'logTrend';

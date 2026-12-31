@@ -3,6 +3,8 @@ package cloudwatch
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -102,6 +104,112 @@ func TestQuery_handleGetLogEvents_passes_nil_start_and_end_times_to_GetLogEvents
 			require.NoError(t, err)
 			require.Len(t, cli.calls.getEvents, 1)
 			assert.Equal(t, test.expectedInput, cli.calls.getEvents)
+		})
+	}
+}
+
+func TestQuery_GetLogEvents_log_group_selection(t *testing.T) {
+	origNewCWLogsClient := NewCWLogsClient
+	origNewOAMAPI := NewOAMAPI
+	t.Cleanup(func() {
+		NewCWLogsClient = origNewCWLogsClient
+		NewOAMAPI = origNewOAMAPI
+	})
+
+	var cli fakeCWLogsClient
+	NewCWLogsClient = func(cfg aws.Config) models.CWLogsClient {
+		return &cli
+	}
+
+	sinks := []oamtypes.ListSinksItem{
+		{Arn: aws.String("arn:aws:oam:us-east-1:111111111111:sink/sink-id"), Name: aws.String("sink")},
+	}
+
+	testCases := map[string]struct {
+		region             string
+		accountId          string
+		sinks              []oamtypes.ListSinksItem
+		oamErr             error
+		expectedName       *string
+		expectedIdentifier *string
+	}{
+		"monitoring account uses the log group ARN": {
+			region:             "us-east-1",
+			accountId:          "222222222222",
+			sinks:              sinks,
+			expectedIdentifier: aws.String("arn:aws:logs:us-east-1:222222222222:log-group:/aws/lambda/foo"),
+		},
+		"default region is resolved from the settings": {
+			region:             "default",
+			accountId:          "222222222222",
+			sinks:              sinks,
+			expectedIdentifier: aws.String("arn:aws:logs:eu-west-1:222222222222:log-group:/aws/lambda/foo"),
+		},
+		"GovCloud partition": {
+			region:             "us-gov-west-1",
+			accountId:          "222222222222",
+			sinks:              sinks,
+			expectedIdentifier: aws.String("arn:aws-us-gov:logs:us-gov-west-1:222222222222:log-group:/aws/lambda/foo"),
+		},
+		"China partition": {
+			region:             "cn-north-1",
+			accountId:          "222222222222",
+			sinks:              sinks,
+			expectedIdentifier: aws.String("arn:aws-cn:logs:cn-north-1:222222222222:log-group:/aws/lambda/foo"),
+		},
+		"other accounts keep using the log group name": {
+			region:       "us-east-1",
+			accountId:    "111111111111",
+			expectedName: aws.String("/aws/lambda/foo"),
+		},
+		"failed OAM lookup falls back to the log group name": {
+			region:       "us-east-1",
+			accountId:    "222222222222",
+			oamErr:       errors.New("access denied"),
+			expectedName: aws.String("/aws/lambda/foo"),
+		},
+		"unknown log group account falls back to the log group name": {
+			region:       "us-east-1",
+			sinks:        sinks,
+			expectedName: aws.String("/aws/lambda/foo"),
+		},
+	}
+
+	for name, test := range testCases {
+		t.Run(name, func(t *testing.T) {
+			cli = fakeCWLogsClient{}
+			oamClient := &mocks.FakeOAMClient{}
+			oamClient.On("ListSinks", mock.Anything).Return(&oam.ListSinksOutput{Items: test.sinks}, test.oamErr)
+			NewOAMAPI = func(aws.Config) models.OAMAPIProvider { return oamClient }
+
+			ds := newTestDatasource(func(ds *DataSource) {
+				ds.Settings.Region = "eu-west-1"
+			})
+			resp, err := ds.QueryData(context.Background(), &backend.QueryDataRequest{
+				PluginContext: backend.PluginContext{
+					DataSourceInstanceSettings: &backend.DataSourceInstanceSettings{},
+				},
+				Queries: []backend.DataQuery{
+					{
+						RefID:     "A",
+						TimeRange: backend.TimeRange{From: time.Unix(0, 0), To: time.Unix(1, 0)},
+						JSON: json.RawMessage(fmt.Sprintf(`{
+							"type":          "logAction",
+							"subtype":       "GetLogEvents",
+							"region":        "%s",
+							"accountId":     "%s",
+							"logGroupName":  "/aws/lambda/foo",
+							"logStreamName": "bar"
+						}`, test.region, test.accountId)),
+					},
+				},
+			})
+
+			require.NoError(t, err)
+			require.NoError(t, resp.Responses["A"].Error)
+			require.Len(t, cli.calls.getEvents, 1)
+			assert.Equal(t, test.expectedName, cli.calls.getEvents[0].LogGroupName)
+			assert.Equal(t, test.expectedIdentifier, cli.calls.getEvents[0].LogGroupIdentifier)
 		})
 	}
 }
